@@ -1,0 +1,2479 @@
+'use client';
+
+import React, { useState, useRef, Suspense } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  Banknote,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  ImagePlus,
+  X,
+} from 'lucide-react';
+import { formatRupiah } from '@/lib/mockAccidentProducts';
+import CustomDatePickerField from '@/components/CustomDatePickerField';
+
+type ClaimTab = 'diproses' | 'selesai' | 'batal';
+
+interface ClaimRecord {
+  id: string;
+  tab: ClaimTab;
+  claimNumber: string;
+  productName: string;
+  provider: string;
+  providerLogo: string;
+  categoryLabel: string;
+  period: string;
+  coverageType?: string;
+  price: number;
+  claimStatus:
+    | 'Pengajuan Klaim'
+    | 'Menunggu Persetujuan'
+    | 'Revisi Dokumen'
+    | 'SPK Terbit'
+    | 'SKHP Terbit'
+    | 'Sedang Diperbaiki'
+    | 'Dokumen Dikirim'
+    | 'Proses Pembayaran'
+    | 'Santunan Dibayar'
+    | 'Perbaikan Selesai'
+    | 'Klaim Selesai'
+    | 'Klaim Dibatalkan'
+    | 'Klaim Ditolak'
+    | 'Dibatalkan'
+    | 'Selesai';
+  revisionReason?: string;
+  revisionDocTitle?: string;
+  rejectionReason?: string;
+  submittedDate: string;
+  submittedTimestamp: string;
+  revisionTimestamp?: string;
+  verificationTimestamp?: string;
+  spkTimestamp?: string;
+  skhpTimestamp?: string;
+  approvalTimestamp?: string;
+  paymentTimestamp?: string;
+  repairTimestamp?: string;
+  completedTimestamp?: string;
+  closedTimestamp?: string;
+  lossCause?: string;
+  otherImpacts?: string;
+  claimType: string;
+  replacementMethod?: string;
+  compensationAmount?: string;
+  disbursedAmount?: string;
+  repairStartDate?: string;
+  workshopPhotos?: string[];
+  deliveryDate?: string;
+  trackingNumber?: string;
+  deliveryProofPhotos?: string[];
+  recipient?: {
+    name: string;
+    bankAccount: string;
+  };
+  insuredName: string;
+  insuredNik: string;
+  insuredPhone: string;
+  insuredEmail: string;
+  insuredAddress: string;
+}
+
+const INITIAL_CLAIMS: ClaimRecord[] = [
+  {
+    id: 'clm-trv-sub-01',
+    tab: 'diproses',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Pengajuan Klaim',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    claimType: 'Kematian & Cacat Tetap',
+    compensationAmount: 'Rp 5.000.000',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-batal-01',
+    tab: 'batal',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Klaim Dibatalkan',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    closedTimestamp: '31 November 2025 18:54',
+    claimType: 'Kematian & Cacat Tetap',
+    compensationAmount: 'Rp 5.000.000',
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-ditolak-01',
+    tab: 'batal',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Klaim Ditolak',
+    rejectionReason: 'Kejadian termasuk dalam pengecualian polis',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    verificationTimestamp: '1 Desember 2025 14:00',
+    closedTimestamp: '4 Desember 2025 12:54',
+    claimType: 'Kematian & Cacat Tetap',
+    compensationAmount: 'Rp 5.000.000',
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-trv-done-01',
+    tab: 'selesai',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Santunan Dibayar',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    revisionTimestamp: '4 Desember 2025 12:54',
+    paymentTimestamp: '5 Desember 2025 16:04',
+    completedTimestamp: '6 Desember 2025 11:00',
+    claimType: 'Kematian & Cacat Tetap',
+    compensationAmount: 'Rp 5.000.000',
+    disbursedAmount: 'Rp 5.000.000',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-veh-repair-done-01',
+    tab: 'selesai',
+    claimNumber: '3847652736MJGYW',
+    productName: 'Otomate Solitaire',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Kendaraan',
+    period: '1 Tahun',
+    coverageType: 'All Risk',
+    price: 6820000,
+    claimStatus: 'Perbaikan Selesai',
+    submittedDate: '6 Agustus 2026',
+    submittedTimestamp: '31 November 2025 17:23',
+    revisionTimestamp: '4 Desember 2025 12:54',
+    spkTimestamp: '5 Desember 2025 16:04',
+    repairTimestamp: '5 Desember 2025 16:04',
+    completedTimestamp: '8 Desember 2025 16:04',
+    lossCause: 'Kecelakaan',
+    otherImpacts: 'Tidak Ada',
+    claimType: 'Kerusakan Sebagian pada Kendaraan',
+    replacementMethod: 'Perbaikan Kendaraan',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-trv-pay-01',
+    tab: 'diproses',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Proses Pembayaran',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    revisionTimestamp: '4 Desember 2025 12:54',
+    paymentTimestamp: '4 Desember 2025 16:04',
+    claimType: 'Kematian & Cacat Tetap',
+    compensationAmount: 'Rp 5.000.000',
+    disbursedAmount: 'Rp 5.000.000',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-veh-spk-01',
+    tab: 'diproses',
+    claimNumber: '3847652736MJGYW',
+    productName: 'Otomate Solitaire',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Kendaraan',
+    period: '1 Tahun',
+    coverageType: 'All Risk',
+    price: 6820000,
+    claimStatus: 'SPK Terbit',
+    submittedDate: '6 Agustus 2026',
+    submittedTimestamp: '31 November 2025 17:23',
+    revisionTimestamp: '4 Desember 2025 12:54',
+    spkTimestamp: '5 Desember 2025 16:04',
+    lossCause: 'Kecelakaan',
+    otherImpacts: 'Tidak Ada',
+    claimType: 'Kerusakan Sebagian pada Kendaraan',
+    replacementMethod: 'Perbaikan Kendaraan',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+  {
+    id: 'clm-trv-rev-01',
+    tab: 'diproses',
+    claimNumber: '3847652736MJGYW',
+    productName: 'ACATravelling',
+    provider: 'ACA Asuransi',
+    providerLogo: '/images/aca.png',
+    categoryLabel: 'Asuransi Perjalanan',
+    period: '5 Hari',
+    price: 5000,
+    claimStatus: 'Revisi Dokumen',
+    revisionReason: 'Dokumen Buram',
+    revisionDocTitle: 'Kwitansi Tagihan Dokter/Rumah Sakit',
+    submittedDate: '31 November 2025',
+    submittedTimestamp: '31 November 2025 17:23',
+    revisionTimestamp: '4 Desember 2025 12:54',
+    claimType: 'Biaya-biaya Medis (akibat sakit/kecelakaan)',
+    compensationAmount: 'Rp 5.500.000',
+    recipient: {
+      name: 'Wahyu Nugroho',
+      bankAccount: 'BCA - 0312345698',
+    },
+    insuredName: 'Wahyu Nugroho',
+    insuredNik: '3272123654789654',
+    insuredPhone: '081325478965',
+    insuredEmail: 'wahyu@gmail.com',
+    insuredAddress: 'Jl. Krekot No 20, Sawah Besar, Jakarta Pusat, DKI Jakarta',
+  },
+];
+
+const REPAIR_TERMS_STEPS = [
+  'Unduh SPK.',
+  'Bawa kendaraan Anda ke bengkel yang ditunjuk oleh pihak asuransi yang tertera pada Surat Perintah Kerja (SPK).',
+  'Tunjukkan Surat Perintah Kerja (SPK) kepada pihak bengkel untuk mendapatkan layanan perbaikan kendaraan.',
+  'Konfirmasi melalui aplikasi Proteksi Online apabila kendaraan Anda sudah dibawa dan mulai diperbaiki oleh pihak bengkel.',
+  'Konfirmasi melalui aplikasi Proteksi Online apabila perbaikan kendaraan sudah selesai.',
+];
+
+function generateReceiptPreviewSvg(label: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="320" viewBox="0 0 440 320">
+    <rect width="440" height="320" rx="12" fill="#F3F4F6"/>
+    <rect x="78" y="18" width="284" height="284" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <line x1="104" y1="54" x2="336" y2="54" stroke="#94A3B8" stroke-width="3"/>
+    <line x1="104" y1="76" x2="290" y2="76" stroke="#CBD5E1" stroke-width="2"/>
+    <line x1="104" y1="96" x2="320" y2="96" stroke="#CBD5E1" stroke-width="2"/>
+    <line x1="104" y1="128" x2="336" y2="128" stroke="#E2E8F0" stroke-width="2"/>
+    <line x1="104" y1="150" x2="336" y2="150" stroke="#E2E8F0" stroke-width="2"/>
+    <line x1="104" y1="172" x2="336" y2="172" stroke="#E2E8F0" stroke-width="2"/>
+    <text x="220" y="226" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#334155" text-anchor="middle">${label.slice(0, 34)}</text>
+    <text x="220" y="248" font-family="Arial, sans-serif" font-size="11" fill="#64748B" text-anchor="middle">Dokumen Revisi Terunggah</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function generateDeliveryProofSvg(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="300" viewBox="0 0 440 300">
+    <rect width="440" height="300" rx="12" fill="#D6C2A5"/>
+    <rect x="46" y="42" width="348" height="216" rx="8" fill="#C4A47C"/>
+    <rect x="86" y="88" width="268" height="122" rx="4" fill="#FFFFFF"/>
+    <line x1="104" y1="110" x2="336" y2="110" stroke="#1E3A8A" stroke-width="4"/>
+    <line x1="104" y1="132" x2="250" y2="132" stroke="#64748B" stroke-width="2.5"/>
+    <line x1="104" y1="152" x2="310" y2="152" stroke="#94A3B8" stroke-width="2"/>
+    <text x="220" y="184" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">RESI &amp; BUKTI PENGIRIMAN DOKUMEN</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function isClosedStatus(status: ClaimRecord['claimStatus']): boolean {
+  return (
+    status === 'Klaim Dibatalkan' ||
+    status === 'Klaim Ditolak' ||
+    status === 'Dibatalkan'
+  );
+}
+
+function TrackingStatusKlaimContent() {
+  const router = useRouter();
+
+  const [claims, setClaims] = useState<ClaimRecord[]>(INITIAL_CLAIMS);
+  const [activeTab, setActiveTab] = useState<ClaimTab>('diproses');
+  const [statusFilter, setStatusFilter] = useState<string>('Semua');
+  const [typeFilter, setTypeFilter] = useState<string>('Semua');
+
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [subDetailView, setSubDetailView] = useState<
+    | 'main'
+    | 'timeline'
+    | 'revise_docs'
+    | 'repair_terms'
+    | 'repair_form'
+    | 'payout_terms'
+    | 'delivery_form'
+  >('main');
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [cancelModalState, setCancelModalState] = useState<
+    'none' | 'confirm' | 'success'
+  >('none');
+
+  const [revisedPreview, setRevisedPreview] = useState<string | null>(null);
+  const [revisionAgreed, setRevisionAgreed] = useState(false);
+  const [reviseModalState, setReviseModalState] = useState<
+    'none' | 'confirm' | 'success'
+  >('none');
+
+  const [repairStartDate, setRepairStartDate] = useState<string>('');
+  const [workshopPhotos, setWorkshopPhotos] = useState<string[]>([]);
+  const [repairConfirmModal, setRepairConfirmModal] = useState(false);
+  const [repairSavedToast, setRepairSavedToast] = useState(false);
+  const [finishRepairModal, setFinishRepairModal] = useState<
+    'none' | 'confirm' | 'success'
+  >('none');
+
+  const [deliveryDate, setDeliveryDate] = useState<string>('');
+  const [trackingNumber, setTrackingNumber] = useState<string>('');
+  const [deliveryProofPhotos, setDeliveryProofPhotos] = useState<string[]>([]);
+  const [deliveryConfirmModal, setDeliveryConfirmModal] = useState(false);
+  const [deliverySavedModal, setDeliverySavedModal] = useState(false);
+
+  const [cameraContext, setCameraContext] = useState<
+    null | 'revision' | 'workshop' | 'delivery_proof'
+  >(null);
+  const [cameraTempPreview, setCameraTempPreview] = useState<string | null>(
+    null
+  );
+
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const selectedClaim =
+    claims.find((c) => c.id === selectedClaimId) || null;
+
+  const filteredClaims = claims.filter((item) => {
+    const matchTab = item.tab === activeTab;
+    const matchStatus =
+      statusFilter === 'Semua' || item.claimStatus === statusFilter;
+    const matchType =
+      typeFilter === 'Semua' || item.categoryLabel === typeFilter;
+    return matchTab && matchStatus && matchType;
+  });
+
+  const handleConfirmCancelClaim = () => {
+    if (!selectedClaim) return;
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === selectedClaim.id
+          ? {
+              ...c,
+              tab: 'batal',
+              claimStatus: 'Klaim Dibatalkan',
+              closedTimestamp: '31 November 2025 18:54',
+            }
+          : c
+      )
+    );
+    setCancelModalState('success');
+  };
+
+  const handleConfirmSubmitRevision = () => {
+    if (!selectedClaim) return;
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === selectedClaim.id
+          ? {
+              ...c,
+              claimStatus: 'Pengajuan Klaim',
+              revisionReason: undefined,
+            }
+          : c
+      )
+    );
+    setReviseModalState('success');
+  };
+
+  const handleConfirmStartRepair = () => {
+    if (!selectedClaim) return;
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === selectedClaim.id
+          ? {
+              ...c,
+              claimStatus: 'Sedang Diperbaiki',
+              repairStartDate,
+              workshopPhotos,
+            }
+          : c
+      )
+    );
+    setRepairConfirmModal(false);
+    setRepairSavedToast(true);
+  };
+
+  const handleConfirmFinishRepair = () => {
+    if (!selectedClaim) return;
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === selectedClaim.id
+          ? {
+              ...c,
+              tab: 'selesai',
+              claimStatus: 'Perbaikan Selesai',
+              completedTimestamp: '8 Desember 2025 16:04',
+            }
+          : c
+      )
+    );
+    setFinishRepairModal('success');
+  };
+
+  const handleConfirmDeliverySubmit = () => {
+    if (!selectedClaim) return;
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === selectedClaim.id
+          ? {
+              ...c,
+              claimStatus: 'Dokumen Dikirim',
+              deliveryDate,
+              trackingNumber,
+              deliveryProofPhotos,
+            }
+          : c
+      )
+    );
+    setDeliveryConfirmModal(false);
+    setDeliverySavedModal(true);
+  };
+
+  const handleDownloadDocument = (
+    docType: 'SPK' | 'SKHP' | 'BUKTI-PEMBAYARAN' | 'SURAT-PENOLAKAN',
+    claim: ClaimRecord
+  ) => {
+    const label =
+      docType === 'SKHP'
+        ? 'SURAT KESEPAKATAN HARGA PENGGANTIAN (SKHP) — ACA ASURANSI'
+        : docType === 'BUKTI-PEMBAYARAN'
+        ? 'BUKTI PEMBAYARAN SANTUNAN KLAIM — ACA ASURANSI'
+        : docType === 'SURAT-PENOLAKAN'
+        ? `SURAT PENOLAKAN KLAIM — ACA ASURANSI\nAlasan Penolakan: ${claim.rejectionReason || 'Kejadian termasuk dalam pengecualian polis'}`
+        : 'SURAT PERINTAH KERJA (SPK) — ACA ASURANSI';
+    const content = `${label}\nNomor Klaim: ${claim.claimNumber}\nProduk: ${claim.productName}\nJenis Klaim: ${claim.claimType}`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${docType}-${claim.claimNumber}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (cameraContext && selectedClaim) {
+    const isWorkshop = cameraContext === 'workshop';
+    const isDeliveryProof = cameraContext === 'delivery_proof';
+
+    const headerTitle = isDeliveryProof
+      ? 'Foto Bukti Pengiriman'
+      : isWorkshop
+      ? 'Foto Kendaraan dibengkel'
+      : 'Foto Dokumen Revisi';
+
+    const helperText = isDeliveryProof
+      ? 'Pastikan resi dan bukti pengiriman berada pada area terang dan terlihat jelas'
+      : isWorkshop
+      ? 'Pastikan kendaraan berada pada area terang dan terlihat jelas'
+      : 'Pastikan dokumen berada pada area terang dan tulisan terbaca jelas';
+
+    const samplePreview = isDeliveryProof
+      ? generateDeliveryProofSvg()
+      : isWorkshop
+      ? '/images/kendaraan.png'
+      : generateReceiptPreviewSvg(
+          selectedClaim.revisionDocTitle ||
+            'Kwitansi Tagihan Dokter/Rumah Sakit'
+        );
+
+    return (
+      <div className="fixed inset-0 bg-[#6E6E6E] z-50 flex flex-col justify-between text-white">
+        <header className="bg-[#0D0D0D] px-4 h-15 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setCameraContext(null);
+              setCameraTempPreview(null);
+            }}
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <h1 className="text-[16px] font-semibold">{headerTitle}</h1>
+        </header>
+
+        <div className="flex-1 flex items-center justify-center px-5">
+          {cameraTempPreview ? (
+            <div className="w-full max-w-md rounded-2xl overflow-hidden bg-white shadow-xl">
+              <img
+                src={cameraTempPreview}
+                alt={headerTitle}
+                className="w-full h-56 object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-full max-w-md h-56 rounded-2xl border-2 border-white/90 bg-white/10 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center">
+              <Camera size={36} className="text-white/80 mb-2" />
+              <p className="text-[12.5px] text-white/90 font-medium px-4">
+                {headerTitle}
+              </p>
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                className="mt-3 inline-flex items-center gap-1.5 bg-black/45 hover:bg-black/65 text-white text-[11px] px-3 py-1.5 rounded-full cursor-pointer transition"
+              >
+                <ImagePlus size={13} />
+                <span>Pilih dari Galeri</span>
+              </button>
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') {
+                      setCameraTempPreview(reader.result);
+                    }
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                className="hidden"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#0D0D0D] px-6 pt-5 pb-9">
+          {cameraTempPreview ? (
+            <div className="max-w-md mx-auto flex items-center justify-between px-4">
+              <button
+                type="button"
+                onClick={() => setCameraTempPreview(null)}
+                className="text-[15px] font-medium text-white hover:opacity-80 cursor-pointer"
+              >
+                Ambil Ulang
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isDeliveryProof) {
+                    setDeliveryProofPhotos((prev) => [
+                      ...prev,
+                      cameraTempPreview,
+                    ]);
+                  } else if (isWorkshop) {
+                    setWorkshopPhotos((prev) => [
+                      ...prev,
+                      cameraTempPreview,
+                    ]);
+                  } else {
+                    setRevisedPreview(cameraTempPreview);
+                  }
+                  setCameraContext(null);
+                  setCameraTempPreview(null);
+                }}
+                className="text-[15px] font-semibold text-white hover:opacity-80 cursor-pointer"
+              >
+                Simpan
+              </button>
+            </div>
+          ) : (
+            <div className="max-w-md mx-auto flex flex-col items-center text-center">
+              <p className="text-[12.5px] text-white/90 max-w-[260px] leading-relaxed mb-6">
+                {helperText}
+              </p>
+              <button
+                type="button"
+                onClick={() => setCameraTempPreview(samplePreview)}
+                aria-label="Ambil Foto"
+                className="w-16 h-16 rounded-full border-2 border-white p-1 flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer"
+              >
+                <span className="w-full h-full rounded-full bg-white block" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'payout_terms') {
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSubDetailView('main')}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">
+                Ketentuan Pencairan Dana
+              </h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4">
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <h2 className="text-[13.5px] font-bold text-gray-900 pb-3 mb-3.5 border-b border-gray-100">
+                Ikuti langkah-langkah berikut ;
+              </h2>
+
+              <div className="space-y-4 text-[12.5px] text-gray-800 leading-relaxed">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#FCEBF3] text-[#D81B60] text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      1
+                    </span>
+                    <p className="pt-0.5">Unduh SKHP</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDownloadDocument('SKHP', selectedClaim)
+                    }
+                    className="px-3.5 h-8 rounded-lg bg-[#FCEBF3] hover:bg-[#f9dce9] text-[#D81B60] font-semibold text-[11.5px] inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+                  >
+                    <span>Unduh Disini</span>
+                    <Download size={13} />
+                  </button>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#FCEBF3] text-[#D81B60] text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    2
+                  </span>
+                  <p>Isi dan lengkapi form SKHP</p>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#FCEBF3] text-[#D81B60] text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    3
+                  </span>
+                  <div>
+                    <p>
+                      Kirim semua dokumen fisik yang tertera pada SKHP ke alamat
+                      berikut ;
+                    </p>
+                    <p className="font-bold text-gray-900 mt-1.5">
+                      Kantor ACA Asuransi
+                    </p>
+                    <p className="text-gray-800">
+                      Jl. Wisma Asia Lt 10,12–15 Jl. Let. Jend. S.Parman Kav
+                      79 Slipi, Jakarta.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#FCEBF3] text-[#D81B60] text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    4
+                  </span>
+                  <div>
+                    <p>
+                      Konfirmasi pengiriman dokumen dengan ketentuan berikut :
+                    </p>
+                    <ul className="list-disc pl-5 mt-1.5 space-y-1 text-gray-800">
+                      <li>Lampirkantanggal pengiriman.</li>
+                      <li>
+                        Lampirkannomor resi apabila dikirim melalui jasa
+                        ekspedisi.
+                      </li>
+                      <li>Lampirkansurat/foto bukti pengiriman.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6">
+          <button
+            type="button"
+            onClick={() => {
+              setDeliveryDate(selectedClaim.deliveryDate || '');
+              setTrackingNumber(selectedClaim.trackingNumber || '');
+              setDeliveryProofPhotos(selectedClaim.deliveryProofPhotos || []);
+              setSubDetailView('delivery_form');
+            }}
+            className="w-full h-[48px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[14.5px] transition cursor-pointer"
+          >
+            Konfirmasi Pengiriman Dokumen
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'delivery_form') {
+    const canSaveDelivery = Boolean(
+      deliveryDate && deliveryProofPhotos.length > 0
+    );
+    const showLockedSlot = deliveryProofPhotos.length > 0;
+
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSubDetailView('payout_terms')}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">
+                Konfirmasi Pengiriman
+              </h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4 space-y-3.5">
+            <CustomDatePickerField
+              label="Tanggal Pengiriman"
+              value={deliveryDate}
+              onChange={setDeliveryDate}
+              required
+            />
+
+            <div className="bg-white rounded-xl px-4 h-[54px] border border-gray-200 focus-within:border-[#D81B60] flex flex-col justify-center transition-colors">
+              <label className="block text-[10.5px] text-gray-400 leading-none mb-1">
+                Nomor resi (Opsional)
+              </label>
+              <input
+                type="text"
+                value={trackingNumber}
+                onChange={(e) => setTrackingNumber(e.target.value)}
+                placeholder="Nomor resi (Opsional)"
+                className="w-full text-[13.5px] font-medium text-gray-900 placeholder:text-gray-500 placeholder:font-normal focus:outline-none bg-transparent"
+              />
+            </div>
+
+            <div className="pt-1">
+              <p className="text-[13px] font-semibold text-gray-900 mb-2.5">
+                Bukti Pengiriman
+                <span className="text-[#D32F2F]">*</span>
+              </p>
+
+              <div className="grid grid-cols-3 gap-3">
+                {deliveryProofPhotos.map((photoSrc, idx) => (
+                  <div
+                    key={idx}
+                    className="relative h-24 rounded-xl overflow-hidden bg-[#D6C2A5] border border-gray-200"
+                  >
+                    <img
+                      src={photoSrc}
+                      alt={`Bukti Pengiriman ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeliveryProofPhotos((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      aria-label="Hapus Bukti Pengiriman"
+                      className="w-5 h-5 rounded-full bg-[#D32F2F] text-white flex items-center justify-center cursor-pointer"
+                      style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                      }}
+                    >
+                      <X size={11} strokeWidth={3} />
+                    </button>
+                  </div>
+                ))}
+
+                {deliveryProofPhotos.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCameraTempPreview(null);
+                      setCameraContext('delivery_proof');
+                    }}
+                    className="h-24 rounded-xl bg-[#FFF6E5] hover:bg-[#ffefd1] border border-dashed border-[#F5A623] flex flex-col items-center justify-center gap-1.5 text-[#F5A623] transition cursor-pointer"
+                  >
+                    <Camera size={22} />
+                    <span className="text-[11.5px] font-medium">
+                      Ambil Foto
+                    </span>
+                  </button>
+                )}
+
+                {showLockedSlot && deliveryProofPhotos.length < 2 && (
+                  <div className="h-24 rounded-xl bg-[#EAEAEA] border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1.5 text-gray-400">
+                    <Camera size={22} />
+                    <span className="text-[11.5px] font-medium">
+                      Ambil Foto
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6">
+          <button
+            type="button"
+            disabled={!canSaveDelivery}
+            onClick={() => setDeliveryConfirmModal(true)}
+            className={`w-full h-[48px] rounded-xl font-semibold text-[14.5px] text-white transition cursor-pointer ${
+              canSaveDelivery
+                ? 'bg-[#F5A623] hover:bg-[#e59819]'
+                : 'bg-[#D6D6D6] cursor-not-allowed'
+            }`}
+          >
+            Simpan
+          </button>
+        </div>
+
+        {deliveryConfirmModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <span className="text-[28px] font-bold text-[#F5A623] leading-none">
+                  ?
+                </span>
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Konfirmasi
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Kirim Bukti Pengiriman Dokumen?
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeliveryConfirmModal(false)}
+                  className="h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeliverySubmit}
+                  className="h-[42px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Ya, Kirim
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {deliverySavedModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <Check size={30} className="text-[#F5A623]" strokeWidth={2.8} />
+              </div>
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Bukti Pengiriman Terkirim
+              </h3>
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Bukti pengiriman dokumen fisik SKHP telah berhasil disimpan dan
+                sedang diverifikasi.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeliverySavedModal(false);
+                  setSubDetailView('main');
+                }}
+                className="px-7 h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'repair_terms') {
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSubDetailView('main')}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">
+                Ketentuan Perbaikan Kendaraan
+              </h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4">
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <h2 className="text-[13.5px] font-bold text-gray-900 pb-3 mb-3.5 border-b border-gray-100">
+                Ikuti langkah-langkah berikut ;
+              </h2>
+
+              <div className="space-y-4">
+                {REPAIR_TERMS_STEPS.map((text, idx) => (
+                  <div key={text} className="flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#FCEBF3] text-[#D81B60] text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <p className="text-[12.5px] text-gray-800 leading-relaxed">
+                      {text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6">
+          <button
+            type="button"
+            onClick={() => {
+              setRepairStartDate(selectedClaim.repairStartDate || '');
+              setWorkshopPhotos(selectedClaim.workshopPhotos || []);
+              setSubDetailView('repair_form');
+            }}
+            className="w-full h-[48px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[14.5px] transition cursor-pointer"
+          >
+            Kendaraan Sedang Diperbaiki
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'repair_form') {
+    const canSaveRepair = Boolean(
+      repairStartDate && workshopPhotos.length > 0
+    );
+    const showLockedSlot = workshopPhotos.length > 0;
+
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSubDetailView('repair_terms')}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">
+                Konfirmasi Perbaikan
+              </h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4 space-y-4">
+            <CustomDatePickerField
+              label="Tanggal Mulai Perbaikan"
+              value={repairStartDate}
+              onChange={setRepairStartDate}
+              required
+            />
+
+            <div>
+              <p className="text-[13px] font-semibold text-gray-900 mb-2.5">
+                Foto kendaraan dibengkel
+                <span className="text-[#D32F2F]">*</span>
+              </p>
+
+              <div className="grid grid-cols-3 gap-3">
+                {workshopPhotos.map((photoSrc, idx) => (
+                  <div
+                    key={idx}
+                    className="relative h-24 rounded-xl overflow-hidden bg-gray-800 border border-gray-200"
+                  >
+                    <img
+                      src={photoSrc}
+                      alt={`Foto Bengkel ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setWorkshopPhotos((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      aria-label="Hapus Foto"
+                      className="w-5 h-5 rounded-full bg-[#D32F2F] text-white flex items-center justify-center cursor-pointer"
+                      style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                      }}
+                    >
+                      <X size={11} strokeWidth={3} />
+                    </button>
+                  </div>
+                ))}
+
+                {workshopPhotos.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCameraTempPreview(null);
+                      setCameraContext('workshop');
+                    }}
+                    className="h-24 rounded-xl bg-[#FFF6E5] hover:bg-[#ffefd1] border border-dashed border-[#F5A623] flex flex-col items-center justify-center gap-1.5 text-[#F5A623] transition cursor-pointer"
+                  >
+                    <Camera size={22} />
+                    <span className="text-[11.5px] font-medium">
+                      Ambil Foto
+                    </span>
+                  </button>
+                )}
+
+                {showLockedSlot && workshopPhotos.length < 2 && (
+                  <div className="h-24 rounded-xl bg-[#EAEAEA] border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1.5 text-gray-400">
+                    <Camera size={22} />
+                    <span className="text-[11.5px] font-medium">
+                      Ambil Foto
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6">
+          <button
+            type="button"
+            disabled={!canSaveRepair}
+            onClick={() => setRepairConfirmModal(true)}
+            className={`w-full h-[48px] rounded-xl font-semibold text-[14.5px] text-white transition cursor-pointer ${
+              canSaveRepair
+                ? 'bg-[#F5A623] hover:bg-[#e59819]'
+                : 'bg-[#D6D6D6] cursor-not-allowed'
+            }`}
+          >
+            Simpan
+          </button>
+        </div>
+
+        {repairConfirmModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <span className="text-[28px] font-bold text-[#F5A623] leading-none">
+                  ?
+                </span>
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Konfirmasi
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Kirim Bukti Perbaikan Kendaraan?
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRepairConfirmModal(false)}
+                  className="h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmStartRepair}
+                  className="h-[42px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Ya, Kirim
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {repairSavedToast && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <Check size={30} className="text-[#F5A623]" strokeWidth={2.8} />
+              </div>
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Konfirmasi Tersimpan
+              </h3>
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Informasi tanggal mulai perbaikan dan foto kendaraan di bengkel
+                telah berhasil disimpan.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRepairSavedToast(false);
+                  setSubDetailView('main');
+                }}
+                className="px-7 h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'revise_docs') {
+    const docTitle =
+      selectedClaim.revisionDocTitle || 'Kwitansi Tagihan Dokter/Rumah Sakit';
+    const canSubmitRevision = Boolean(revisedPreview && revisionAgreed);
+
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSubDetailView('main')}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">
+                Revisi Dokumen
+              </h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-3.5 space-y-3">
+            <div className="bg-white rounded-2xl p-3.5 shadow-2xs border border-gray-100 flex items-center gap-3">
+              <div className="w-12 h-10 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center p-1.5 shrink-0">
+                <img
+                  src={selectedClaim.providerLogo}
+                  alt={selectedClaim.provider}
+                  className="max-h-7 max-w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-[11px] text-gray-400">Jenis Klaim</p>
+                <p className="text-[12.5px] font-semibold text-gray-900 leading-snug mt-0.5">
+                  {selectedClaim.claimType}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-[12.5px] text-gray-800">
+              Silahkan unggah ulang dokumen berikut
+            </p>
+
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <h3 className="text-[13.5px] font-semibold text-gray-900 mb-3 leading-snug">
+                {docTitle}
+              </h3>
+
+              {revisedPreview ? (
+                <div className="relative inline-block">
+                  <img
+                    src={revisedPreview}
+                    alt={docTitle}
+                    className="w-28 h-20 object-cover rounded-xl border border-gray-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRevisedPreview(null)}
+                    className="w-5 h-5 rounded-full bg-[#FCEBF3] text-[#D81B60] flex items-center justify-center shadow-2xs cursor-pointer"
+                    style={{ position: 'absolute', top: '-6px', right: '-6px' }}
+                  >
+                    <X size={11} strokeWidth={2.5} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCameraTempPreview(null);
+                    setCameraContext('revision');
+                  }}
+                  className="w-full h-[50px] rounded-xl bg-[#FFF6E5] hover:bg-[#ffefd1] border border-[#F5A623]/40 px-4 flex items-center justify-between transition cursor-pointer"
+                >
+                  <span className="text-[12.5px] font-medium text-[#F5A623]">
+                    Ambil Gambar
+                  </span>
+                  <span className="w-8 h-8 rounded-full bg-[#FCE9C5] text-[#F5A623] flex items-center justify-center">
+                    <Camera size={16} />
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <label
+                onClick={() => setRevisionAgreed((prev) => !prev)}
+                className="flex items-start gap-3 cursor-pointer select-none"
+              >
+                <span
+                  className={`w-5 h-5 mt-0.5 rounded flex items-center justify-center border transition shrink-0 ${
+                    revisionAgreed
+                      ? 'bg-[#F5A623] border-[#F5A623] text-white'
+                      : 'bg-white border-gray-300'
+                  }`}
+                >
+                  {revisionAgreed && <Check size={13} strokeWidth={3} />}
+                </span>
+                <span className="text-[12px] text-gray-800 leading-relaxed">
+                  Saya menyatakan bahwa seluruh data dan dokumen yang saya unggah
+                  adalah benar, lengkap, dan sesuai dengan kondisi sebenarnya.
+                  Saya bertanggung jawab penuh atas keabsahan informasi tersebut.
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6">
+          <button
+            type="button"
+            disabled={!canSubmitRevision}
+            onClick={() => setReviseModalState('confirm')}
+            className={`w-full h-[46px] rounded-xl font-semibold text-[14px] text-white transition cursor-pointer ${
+              canSubmitRevision
+                ? 'bg-[#F5A623] hover:bg-[#e59819]'
+                : 'bg-[#D6D6D6] cursor-not-allowed'
+            }`}
+          >
+            Kirim Dokumen
+          </button>
+        </div>
+
+        {reviseModalState === 'confirm' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <span className="text-[28px] font-bold text-[#F5A623] leading-none">
+                  ?
+                </span>
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Kirim Dokumen
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed">
+                Pastikan data yang diunggah sudah benar.
+              </p>
+              <p className="text-[12.5px] text-gray-700 mt-3 mb-6">
+                Anda yakin ingin melanjutkan
+                <br />
+                pengiriman dokumen?
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReviseModalState('none')}
+                  className="h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmSubmitRevision}
+                  className="h-[42px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Ya, Lanjutkan
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {reviseModalState === 'success' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <Check size={30} className="text-[#F5A623]" strokeWidth={2.8} />
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Dokumen Terkirim
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Pihak Asuransi akan segera memeriksa
+                <br />
+                pengajuan klaim Anda.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReviseModalState('none');
+                  setRevisedPreview(null);
+                  setRevisionAgreed(false);
+                  setSubDetailView('main');
+                }}
+                className="px-6 h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+              >
+                Lihat Klaim Saya
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (selectedClaim && subDetailView === 'timeline') {
+    const isRejected = selectedClaim.claimStatus === 'Klaim Ditolak';
+    const isCancelled =
+      selectedClaim.claimStatus === 'Klaim Dibatalkan' ||
+      selectedClaim.claimStatus === 'Dibatalkan';
+    const isClosed = isRejected || isCancelled;
+    const isRevision = selectedClaim.claimStatus === 'Revisi Dokumen';
+    const isCompleted =
+      selectedClaim.claimStatus === 'Perbaikan Selesai' ||
+      selectedClaim.claimStatus === 'Santunan Dibayar' ||
+      selectedClaim.claimStatus === 'Klaim Selesai' ||
+      selectedClaim.claimStatus === 'Selesai';
+    const isRepairFlow =
+      !isClosed &&
+      (selectedClaim.replacementMethod === 'Perbaikan Kendaraan' ||
+        selectedClaim.claimStatus === 'Sedang Diperbaiki' ||
+        selectedClaim.claimStatus === 'SPK Terbit' ||
+        selectedClaim.claimStatus === 'Perbaikan Selesai');
+    const isPaymentFlow =
+      !isClosed &&
+      !isRepairFlow &&
+      (selectedClaim.claimStatus === 'Proses Pembayaran' ||
+        isCompleted);
+
+    const isVehicleClaim = selectedClaim.categoryLabel === 'Asuransi Kendaraan';
+
+    const bannerText = isRejected
+      ? 'Klaim Anda tidak memenuhi ketentuan polis.'
+      : isCancelled
+      ? 'Pengajuan Klaim Anda dibatalkan'
+      : isRevision
+      ? 'Terdapat dokumen yang perlu direvisi'
+      : isCompleted
+      ? isRepairFlow
+        ? 'Perbaikan Kendaraan Anda sudah Selesai'
+        : 'Pembayaran Santunan Asuransi Anda sudah selesai'
+      : isPaymentFlow
+      ? 'Pembayaran santunan sedang diproses.'
+      : selectedClaim.claimStatus === 'SKHP Terbit' ||
+        selectedClaim.claimStatus === 'Dokumen Dikirim'
+      ? 'Klaim Anda diterima dan SKHP berhasil terbit. Harap segera mengirimkan dokumen fisik yang tertera pada SKHP.'
+      : selectedClaim.claimStatus === 'Sedang Diperbaiki'
+      ? 'Kendaraan Anda sedang diperbaiki oleh pihak bengkel. Lakukan konfirmasi apabila kendaraan Anda sudah selesai diperbaiki kendaraan.'
+      : selectedClaim.claimStatus === 'SPK Terbit'
+      ? 'Klaim Anda diterima dan SPK berhasil terbit'
+      : 'Pengajuan Klaim Anda sedang dalam proses';
+
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col pb-6">
+        <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+          <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSubDetailView('main')}
+              className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <h1 className="text-[16px] font-bold text-gray-900">
+              Detail Klaim
+            </h1>
+          </div>
+        </header>
+
+        <div
+          className={`w-full px-4 py-3 text-white text-[12px] font-medium flex items-center gap-2.5 ${
+            isClosed
+              ? 'bg-[#B71C1C]'
+              : isCompleted
+              ? 'bg-[#1B7A2B]'
+              : 'bg-[#F5A623]'
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full border border-white flex items-center justify-center text-[11px] font-bold leading-none shrink-0">
+            i
+          </span>
+          <span className="leading-snug">{bannerText}</span>
+        </div>
+
+        <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4 space-y-3">
+          {!isVehicleClaim && (
+            <h2 className="text-[13.5px] font-bold text-gray-900">
+              Jenis Klaim
+            </h2>
+          )}
+
+          <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+            <p className="text-[11.5px] text-gray-400">Jenis Klaim</p>
+            <p className="text-[13.5px] font-semibold text-gray-900 mt-1">
+              {selectedClaim.claimType}
+            </p>
+          </div>
+
+          {selectedClaim.lossCause && (
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100 space-y-2.5">
+              <div>
+                <p className="text-[11px] text-gray-400">
+                  Penyebab Utama Kerugian
+                </p>
+                <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                  {selectedClaim.lossCause}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-gray-400">
+                  Dampak Kerugian Lainnya
+                </p>
+                <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                  {selectedClaim.otherImpacts || 'Tidak Ada'}
+                </p>
+              </div>
+              {selectedClaim.replacementMethod && (
+                <div>
+                  <p className="text-[11px] text-gray-400">
+                    Metode Penggantian
+                  </p>
+                  <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                    {selectedClaim.replacementMethod}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!isVehicleClaim && (
+            <h2 className="text-[13.5px] font-bold text-gray-900 pt-1">
+              Detail Klaim
+            </h2>
+          )}
+
+          <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100 space-y-3.5">
+            <div>
+              <p className="text-[11.5px] text-gray-400">Nomor Klaim</p>
+              <p className="text-[14px] font-bold text-gray-900 mt-1">
+                {selectedClaim.claimNumber}
+              </p>
+            </div>
+
+            <div className="pt-2 border-t border-gray-100 space-y-3">
+              <div className="flex items-start gap-3">
+                <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <Check size={13} strokeWidth={3} />
+                </span>
+                <div>
+                  <p className="text-[13px] font-bold text-gray-900">
+                    Pengajuan Klaim
+                  </p>
+                  <p className="text-[11.5px] text-gray-400 mt-0.5">
+                    {selectedClaim.submittedTimestamp}
+                  </p>
+                </div>
+              </div>
+
+              {isRejected && (
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-900">
+                      Verifikasi Dokumen
+                    </p>
+                    <p className="text-[11.5px] text-gray-400 mt-0.5">
+                      {selectedClaim.verificationTimestamp ||
+                        '1 Desember 2025 14:00'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {isClosed && (
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#F8BBD0] text-[#D32F2F] flex items-center justify-center shrink-0 mt-0.5">
+                    <X size={13} strokeWidth={2.8} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-900">
+                      {isRejected ? 'Klaim Ditolak' : 'Klaim Dibatalkan'}
+                    </p>
+                    <p className="text-[11.5px] text-gray-400 mt-0.5">
+                      {selectedClaim.closedTimestamp ||
+                        '31 November 2025 18:54'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!isClosed && (isRevision || isRepairFlow || isPaymentFlow) && (
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-900">
+                      {isRevision ? 'Revisi Dokumen' : 'Klaim Diterima'}
+                    </p>
+                    <p className="text-[11.5px] text-gray-400 mt-0.5">
+                      {selectedClaim.revisionTimestamp ||
+                        '4 Desember 2025 12:54'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!isClosed &&
+                isVehicleClaim &&
+                (isPaymentFlow || isCompleted) &&
+                !isRepairFlow && (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                      <div>
+                        <p className="text-[13px] font-bold text-gray-900">
+                          SKHP Terbit
+                        </p>
+                        <p className="text-[11.5px] text-gray-400 mt-0.5">
+                          {selectedClaim.skhpTimestamp ||
+                            '4 Desember 2025 16:04'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                      <div>
+                        <p className="text-[13px] font-bold text-gray-900">
+                          Menunggu Persetujuan
+                        </p>
+                        <p className="text-[11.5px] text-gray-400 mt-0.5">
+                          {selectedClaim.approvalTimestamp ||
+                            '4 Desember 2025 16:04'}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+              {!isClosed && isPaymentFlow && !isRepairFlow && (
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-900">
+                      Proses Pembayaran
+                    </p>
+                    <p className="text-[11.5px] text-gray-400 mt-0.5">
+                      {selectedClaim.paymentTimestamp ||
+                        '4 Desember 2025 16:04'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!isClosed && isRepairFlow && (
+                <>
+                  <div className="flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <Check size={13} strokeWidth={3} />
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-bold text-gray-900">
+                        SPK Terbit
+                      </p>
+                      <p className="text-[11.5px] text-gray-400 mt-0.5">
+                        {selectedClaim.spkTimestamp ||
+                          '5 Desember 2025 16:04'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <Check size={13} strokeWidth={3} />
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-bold text-gray-900">
+                        Kendaraan Diperbaiki
+                      </p>
+                      <p className="text-[11.5px] text-gray-400 mt-0.5">
+                        {selectedClaim.repairTimestamp ||
+                          '5 Desember 2025 16:04'}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {!isClosed && isCompleted && (
+                <div className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#A5D6A7] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-900">
+                      Klaim Selesai
+                    </p>
+                    <p className="text-[11.5px] text-gray-400 mt-0.5">
+                      {selectedClaim.completedTimestamp ||
+                        '6 Desember 2025 11:00'}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {isRejected && selectedClaim.rejectionReason && (
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <p className="text-[11.5px] text-gray-400">Alasan Penolakan</p>
+              <p className="text-[13px] font-semibold text-gray-900 mt-1">
+                {selectedClaim.rejectionReason}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedClaim) {
+    const isRejected = selectedClaim.claimStatus === 'Klaim Ditolak';
+    const isCancelled =
+      selectedClaim.claimStatus === 'Klaim Dibatalkan' ||
+      selectedClaim.claimStatus === 'Dibatalkan';
+    const isClosed = isRejected || isCancelled;
+    const isRevision = selectedClaim.claimStatus === 'Revisi Dokumen';
+    const isRepairing = selectedClaim.claimStatus === 'Sedang Diperbaiki';
+    const isSpkIssued = selectedClaim.claimStatus === 'SPK Terbit';
+    const isSkhpIssued =
+      selectedClaim.claimStatus === 'SKHP Terbit' ||
+      selectedClaim.claimStatus === 'Dokumen Dikirim';
+    const isFinished =
+      !isClosed &&
+      (selectedClaim.tab === 'selesai' ||
+        selectedClaim.claimStatus === 'Klaim Selesai' ||
+        selectedClaim.claimStatus === 'Perbaikan Selesai' ||
+        selectedClaim.claimStatus === 'Santunan Dibayar' ||
+        selectedClaim.claimStatus === 'Selesai');
+    const isPaidFinished =
+      isFinished &&
+      selectedClaim.claimStatus !== 'Perbaikan Selesai' &&
+      selectedClaim.replacementMethod !== 'Perbaikan Kendaraan';
+    const canCancel =
+      selectedClaim.tab === 'diproses' &&
+      !isClosed &&
+      !isFinished &&
+      !isSpkIssued &&
+      !isSkhpIssued &&
+      !isRepairing;
+
+    return (
+      <div className="min-h-dvh bg-[#F7F7F7] flex flex-col justify-between pb-6">
+        <div>
+          <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+            <div className="max-w-3xl mx-auto px-4 md:px-6 h-14 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedClaimId(null);
+                  setSubDetailView('main');
+                }}
+                className="p-1 -ml-1 text-gray-900 hover:opacity-75 cursor-pointer"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-[16px] font-bold text-gray-900">Detail</h1>
+            </div>
+          </header>
+
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-4 space-y-3.5">
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+              <div className="flex items-center gap-3.5 pb-3.5">
+                <div className="w-14 h-11 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center p-1.5 shrink-0">
+                  <img
+                    src={selectedClaim.providerLogo}
+                    alt={selectedClaim.provider}
+                    className="max-h-8 max-w-full object-contain"
+                  />
+                </div>
+                <div>
+                  <h2 className="text-[15px] font-bold text-gray-900">
+                    {selectedClaim.productName}
+                  </h2>
+                  <p className="text-[12px] text-gray-700 mt-0.5">
+                    Periode Perlindungan :{' '}
+                    <span className="font-bold">{selectedClaim.period}</span>
+                  </p>
+                </div>
+              </div>
+
+              <h3 className="text-[13px] font-bold text-gray-900 mb-2.5">
+                Informasi Polis
+              </h3>
+
+              <div className="space-y-2.5 text-[12.5px]">
+                <Row label="Nama Produk" value={selectedClaim.productName} />
+                <Row
+                  label="Kategori Asuransi"
+                  value={selectedClaim.categoryLabel.replace('Asuransi ', '')}
+                />
+                {selectedClaim.coverageType && (
+                  <Row
+                    label="Jenis Pertanggungan"
+                    value={selectedClaim.coverageType}
+                  />
+                )}
+                <Row label="Premi" value={formatRupiah(selectedClaim.price)} />
+              </div>
+
+              <div className="mt-4 pt-1 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowPolicyModal(true)}
+                  className="px-5 h-[36px] rounded-lg bg-[#FCEBF3] hover:bg-[#f9dce9] text-[#D81B60] font-semibold text-[12px] inline-flex items-center gap-1 transition cursor-pointer"
+                >
+                  <span>Lihat Detail Polis</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-[13px] font-bold text-gray-900 mb-2">
+                Informasi Klaim
+              </h3>
+
+              <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+                <div className="space-y-2.5 text-[12.5px]">
+                  <Row label="Nomor Klaim" value={selectedClaim.claimNumber} />
+                  <Row
+                    label="Tanggal Pengajuan"
+                    value={selectedClaim.submittedDate}
+                  />
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-gray-600">Status</span>
+                    <span
+                      className={`font-semibold ${
+                        isClosed
+                          ? 'text-[#D32F2F]'
+                          : isFinished
+                          ? 'text-[#2E7D32]'
+                          : 'text-[#F5A623]'
+                      }`}
+                    >
+                      {isFinished ? 'Klaim Selesai' : selectedClaim.claimStatus}
+                    </span>
+                  </div>
+                  {selectedClaim.revisionReason && (
+                    <Row label="Alasan" value={selectedClaim.revisionReason} />
+                  )}
+                </div>
+
+                <div className="mt-4 pt-1 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setSubDetailView('timeline')}
+                    className="px-5 h-[36px] rounded-lg bg-[#FCEBF3] hover:bg-[#f9dce9] text-[#D81B60] font-semibold text-[12px] inline-flex items-center gap-1 transition cursor-pointer"
+                  >
+                    <span>Lihat Detail</span>
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100 space-y-3">
+              <div>
+                <p className="text-[11px] text-gray-400">Jenis Klaim</p>
+                <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                  {selectedClaim.claimType}
+                </p>
+              </div>
+
+              {selectedClaim.replacementMethod && (
+                <div>
+                  <p className="text-[11px] text-gray-400">
+                    Metode Penggantian
+                  </p>
+                  <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                    {selectedClaim.replacementMethod}
+                  </p>
+                </div>
+              )}
+
+              {selectedClaim.compensationAmount && (
+                <div>
+                  <p className="text-[11px] text-gray-400">Nilai Santunan</p>
+                  <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                    {selectedClaim.compensationAmount}
+                  </p>
+                </div>
+              )}
+
+              {selectedClaim.disbursedAmount && (
+                <div>
+                  <p className="text-[11px] text-gray-400">Santunan Diberikan</p>
+                  <p className="text-[13px] font-semibold text-gray-900 mt-0.5">
+                    {selectedClaim.disbursedAmount}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {isRejected && selectedClaim.rejectionReason && (
+              <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100">
+                <p className="text-[11px] text-gray-400">Alasan Penolakan</p>
+                <p className="text-[13px] font-semibold text-gray-900 mt-1">
+                  {selectedClaim.rejectionReason}
+                </p>
+              </div>
+            )}
+
+            {!isClosed && selectedClaim.recipient && (
+              <div>
+                <h3 className="text-[13px] font-bold text-gray-900 mb-2">
+                  Penerima Dana Santunan
+                </h3>
+
+                <div className="bg-white rounded-2xl p-4 shadow-2xs border border-gray-100 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[13.5px] font-bold text-gray-900">
+                      {selectedClaim.recipient.name}
+                    </p>
+                    <p className="text-[12px] text-gray-600 mt-0.5">
+                      {selectedClaim.recipient.bankAccount}
+                    </p>
+                  </div>
+                  <span className="w-10 h-10 rounded-full bg-[#FFF4E0] text-[#F5A623] flex items-center justify-center shrink-0">
+                    <Banknote size={19} />
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {isRejected && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadDocument('SURAT-PENOLAKAN', selectedClaim)
+                  }
+                  className="w-full h-[46px] rounded-xl bg-white hover:bg-[#FFF9F0] border border-[#F5A623] text-[#F5A623] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Unduh Dokumen/Surat Penolakan</span>
+                  <Download size={16} />
+                </button>
+              </div>
+            )}
+
+            {isPaidFinished && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadDocument('BUKTI-PEMBAYARAN', selectedClaim)
+                  }
+                  className="w-full h-[46px] rounded-xl bg-white hover:bg-[#FFF9F0] border border-[#F5A623] text-[#F5A623] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Unduh Bukti Pembayaran</span>
+                  <Download size={16} />
+                </button>
+              </div>
+            )}
+
+            {!isClosed && !isFinished && isSkhpIssued && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-start gap-2.5 px-1">
+                  <span className="w-4.5 h-4.5 rounded-full bg-[#F5A623] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    i
+                  </span>
+                  <p className="text-[11.5px] text-gray-800 leading-relaxed">
+                    Pengajuan Klaim Anda diterima. Selanjutnya, harap tanda
+                    tangani form Surat kesepakatan Harga Penggantian (SKHP) yang
+                    sudah terbit dan segera mengirimkan dokumen fisik yang
+                    tertera pada SKHP untuk melanjutkan proses pembayaran dana
+                    penggantian.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDownloadDocument('SKHP', selectedClaim)}
+                  className="w-full h-[46px] rounded-xl bg-white hover:bg-[#FFF9F0] border border-[#F5A623] text-[#F5A623] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Unduh SKHP Disini</span>
+                  <Download size={16} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSubDetailView('payout_terms')}
+                  className="w-full h-[46px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Lihat Ketentuan Pencairan Dana
+                </button>
+              </div>
+            )}
+
+            {!isClosed && !isFinished && isSpkIssued && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-start gap-2.5 px-1">
+                  <span className="w-4.5 h-4.5 rounded-full bg-[#F5A623] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    i
+                  </span>
+                  <p className="text-[11.5px] text-gray-800 leading-relaxed">
+                    Kendaraan Anda dapat diperbaiki oleh bengkel yang tertera
+                    didalam Surat Perintah Kerja (SPK). Unduh dan tunjukkan SPK
+                    kepada pihak bengkel untuk mendapatkan layanan perbaikan
+                    kendaraan.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDownloadDocument('SPK', selectedClaim)}
+                  className="w-full h-[46px] rounded-xl bg-white hover:bg-[#FFF9F0] border border-[#F5A623] text-[#F5A623] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Unduh SPK Disini</span>
+                  <Download size={16} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSubDetailView('repair_terms')}
+                  className="w-full h-[46px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Lihat Ketentuan Perbaikan
+                </button>
+              </div>
+            )}
+
+            {!isClosed && !isFinished && isRepairing && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-start gap-2.5 px-1">
+                  <span className="w-4.5 h-4.5 rounded-full bg-[#F5A623] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    i
+                  </span>
+                  <p className="text-[11.5px] text-gray-800 leading-relaxed">
+                    Kendaraan Anda sedang diperbaiki oleh pihak bengkel.
+                    Lakukan Konfirmasi Perbaikan Selesai apabila kendaraan Anda
+                    sudah selesai diperbaiki.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setFinishRepairModal('confirm')}
+                  className="w-full h-[48px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[14px] transition cursor-pointer"
+                >
+                  Konfirmasi Perbaikan Selesai
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {canCancel && (
+          <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-6 space-y-2.5">
+            {isRevision ? (
+              <button
+                type="button"
+                onClick={() => setSubDetailView('revise_docs')}
+                className="w-full h-[48px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[14.5px] transition cursor-pointer"
+              >
+                Revisi Dokumen
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCancelModalState('confirm')}
+                className="w-full h-[48px] rounded-xl bg-[#F5D0D8] hover:bg-[#efc0cb] text-[#C62828] font-bold text-[14px] transition cursor-pointer"
+              >
+                Batalkan Klaim
+              </button>
+            )}
+          </div>
+        )}
+
+        {finishRepairModal === 'confirm' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <span className="text-[28px] font-bold text-[#F5A623] leading-none">
+                  ?
+                </span>
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Konfirmasi
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed">
+                Pastikan kendaraan Anda sudah selesai
+                <br />
+                diperbaiki oleh pihak bengkel.
+              </p>
+              <p className="text-[12.5px] text-gray-700 mt-3 mb-6">
+                Apakah perbaikan sudah selesai ?
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setFinishRepairModal('none')}
+                  className="h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmFinishRepair}
+                  className="h-[42px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Ya, Selesai
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {finishRepairModal === 'success' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <Check size={30} className="text-[#F5A623]" strokeWidth={2.8} />
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Perbaikan Selesai
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Proses klaim kendaraan Anda sudah selesai
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setFinishRepairModal('none');
+                  setActiveTab('selesai');
+                }}
+                className="px-7 h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showPolicyModal && (
+          <div className="fixed inset-0 bg-black/55 z-50 flex items-end md:items-center justify-center">
+            <div className="w-full max-w-xl bg-white rounded-t-3xl md:rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <h3 className="text-[15px] font-bold text-gray-900">
+                  Detail Polis — {selectedClaim.productName}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowPolicyModal(false)}
+                  className="p-1 text-gray-700 cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="space-y-2 text-[12.5px]">
+                <Row label="Nama Tertanggung" value={selectedClaim.insuredName} />
+                <Row label="NIK e-KTP" value={selectedClaim.insuredNik} />
+                <Row label="Nomor Telepon" value={selectedClaim.insuredPhone} />
+                <Row label="Email" value={selectedClaim.insuredEmail} />
+                <Row label="Alamat" value={selectedClaim.insuredAddress} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {cancelModalState === 'confirm' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <span className="text-[28px] font-bold text-[#F5A623] leading-none">
+                  ?
+                </span>
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Batalkan Pengajuan Klaim
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Anda yakin ingin membatalkan
+                <br />
+                pengajuan klaim?
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCancelModalState('none')}
+                  className="h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmCancelClaim}
+                  className="h-[42px] rounded-xl bg-[#F5A623] hover:bg-[#e59819] text-white font-semibold text-[13.5px] transition cursor-pointer"
+                >
+                  Ya, Batalkan
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {cancelModalState === 'success' && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center px-5">
+            <div className="w-full max-w-[330px] bg-white rounded-3xl p-6 text-center shadow-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full border-[3px] border-[#D81B60] flex items-center justify-center">
+                <Check size={30} className="text-[#F5A623]" strokeWidth={2.8} />
+              </div>
+
+              <h3 className="text-[16.5px] font-bold text-gray-900 mb-2">
+                Klaim Dibatalkan
+              </h3>
+
+              <p className="text-[12.5px] text-gray-700 leading-relaxed mb-6">
+                Pengajuan Klaim Anda berhasil
+                <br />
+                dibatalkan
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelModalState('none');
+                  setSelectedClaimId(null);
+                  setActiveTab('batal');
+                }}
+                className="px-7 h-[42px] rounded-xl bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] font-semibold text-[13.5px] transition cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[calc(100dvh-64px)] bg-[#F7F7F7] flex flex-col pb-8">
+      <div
+        className="relative overflow-hidden text-white px-4 md:px-6 h-24 flex items-center"
+        style={{
+          background:
+            'linear-gradient(90deg, #8B0D5B 0%, #B81462 55%, #D31B6C 100%)',
+        }}
+      >
+        <div className="max-w-3xl w-full mx-auto flex items-center justify-between">
+          <div>
+            <h1 className="text-[20px] font-bold tracking-tight">Klaim Polis</h1>
+          </div>
+
+          <div className="relative w-16 h-16 flex items-center justify-center shrink-0">
+            <div className="w-12 h-14 bg-white/95 rounded-lg shadow-sm rotate-12 flex flex-col justify-center px-2 gap-1.5">
+              <span className="h-1 w-full bg-[#E91E63]/70 rounded-full" />
+              <span className="h-1 w-3/4 bg-[#E91E63]/70 rounded-full" />
+              <span className="h-1 w-4/5 bg-[#E91E63]/70 rounded-full" />
+            </div>
+            <span
+              className="w-7 h-7 rounded-full bg-[#F5A623] text-white flex items-center justify-center shadow-sm"
+              style={{ position: 'absolute', bottom: '2px', right: '2px' }}
+            >
+              <Check size={15} strokeWidth={3} />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-3xl mx-auto grid grid-cols-3 text-[13px] font-semibold">
+          {(
+            [
+              { key: 'diproses', label: 'Diproses' },
+              { key: 'selesai', label: 'Selesai' },
+              { key: 'batal', label: 'Batal' },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`py-3.5 text-center border-b-2 transition cursor-pointer ${
+                  isActive
+                    ? 'border-[#D81B60] text-[#D81B60]'
+                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="max-w-3xl w-full mx-auto px-4 md:px-6 pt-3.5 space-y-3">
+        <div
+          className={`grid gap-3 ${
+            activeTab === 'selesai' ? 'grid-cols-1' : 'grid-cols-2'
+          }`}
+        >
+          {activeTab !== 'selesai' && (
+            <div className="relative bg-white rounded-xl border border-gray-200 px-3.5 h-10 flex items-center justify-between">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter Status"
+                className="w-full appearance-none bg-transparent text-[12.5px] font-medium text-gray-800 pr-5 focus:outline-none cursor-pointer"
+              >
+                <option value="Semua">Status</option>
+                <option value="Pengajuan Klaim">Pengajuan Klaim</option>
+                <option value="Menunggu Persetujuan">
+                  Menunggu Persetujuan
+                </option>
+                <option value="Revisi Dokumen">Revisi Dokumen</option>
+                <option value="SPK Terbit">SPK Terbit</option>
+                <option value="SKHP Terbit">SKHP Terbit</option>
+                <option value="Sedang Diperbaiki">Sedang Diperbaiki</option>
+                <option value="Dokumen Dikirim">Dokumen Dikirim</option>
+                <option value="Proses Pembayaran">Proses Pembayaran</option>
+                <option value="Klaim Dibatalkan">Klaim Dibatalkan</option>
+                <option value="Klaim Ditolak">Klaim Ditolak</option>
+              </select>
+              <ChevronDown
+                size={16}
+                className="text-gray-700 pointer-events-none shrink-0"
+              />
+            </div>
+          )}
+
+          <div className="relative bg-white rounded-xl border border-gray-200 px-3.5 h-10 flex items-center justify-between">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              aria-label="Filter Tipe Asuransi"
+              className="w-full appearance-none bg-transparent text-[12.5px] font-medium text-gray-800 pr-5 focus:outline-none cursor-pointer"
+            >
+              <option value="Semua">Semua Tipe</option>
+              <option value="Asuransi Kendaraan">Asuransi Kendaraan</option>
+              <option value="Asuransi Perjalanan">Asuransi Perjalanan</option>
+              <option value="Asuransi Kecelakaan">Asuransi Kecelakaan</option>
+            </select>
+            <ChevronDown
+              size={16}
+              className="text-gray-700 pointer-events-none shrink-0"
+            />
+          </div>
+        </div>
+
+        {filteredClaims.length === 0 ? (
+          <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
+            <div className="w-12 h-14 rounded-lg bg-[#E0E0E0] flex flex-col justify-center px-2.5 gap-1.5">
+              <span className="h-1 w-full bg-[#BDBDBD] rounded-full" />
+              <span className="h-1 w-4/5 bg-[#BDBDBD] rounded-full" />
+              <span className="h-1 w-3/5 bg-[#BDBDBD] rounded-full" />
+            </div>
+            <p className="text-[13px] font-medium text-gray-400">
+              Tidak ada klaim
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push('/klaim')}
+              className="px-4 h-9 rounded-lg bg-[#FFF4E0] hover:bg-[#ffecd0] text-[#F5A623] text-[12px] font-semibold transition cursor-pointer"
+            >
+              Ajukan Klaim Baru
+            </button>
+          </div>
+        ) : (
+          filteredClaims.map((claim) => (
+            <button
+              key={claim.id}
+              type="button"
+              onClick={() => {
+                setSelectedClaimId(claim.id);
+                setSubDetailView('main');
+              }}
+              className="w-full bg-white hover:bg-gray-50/70 rounded-2xl p-4 shadow-2xs border border-gray-100 text-left transition cursor-pointer"
+            >
+              <span className="inline-block bg-[#FFF6E5] text-[#F5A623] text-[10.5px] font-semibold px-2.5 py-1 rounded-md mb-2.5">
+                {claim.categoryLabel}
+              </span>
+
+              <div className="flex items-center gap-3.5 pb-3 border-b border-gray-100">
+                <div className="w-14 h-11 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center p-1.5 shrink-0">
+                  <img
+                    src={claim.providerLogo}
+                    alt={claim.provider}
+                    className="max-h-8 max-w-full object-contain"
+                  />
+                </div>
+                <div>
+                  <h2 className="text-[14.5px] font-bold text-gray-900">
+                    {claim.productName}
+                  </h2>
+                  <p className="text-[12px] text-gray-700 mt-0.5">
+                    Periode Perlindungan :{' '}
+                    <span className="font-bold">{claim.period}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 flex items-end justify-between gap-4">
+                <div>
+                  <span className="block text-[11px] text-gray-400">
+                    Status Klaim
+                  </span>
+                  <span
+                    className={`block text-[12.5px] font-semibold mt-0.5 ${
+                      isClosedStatus(claim.claimStatus)
+                        ? 'text-[#D32F2F]'
+                        : claim.tab === 'selesai' ||
+                          claim.claimStatus === 'Selesai' ||
+                          claim.claimStatus === 'Santunan Dibayar' ||
+                          claim.claimStatus === 'Perbaikan Selesai' ||
+                          claim.claimStatus === 'Klaim Selesai'
+                        ? 'text-[#2E7D32]'
+                        : 'text-[#F5A623]'
+                    }`}
+                  >
+                    {claim.claimStatus}
+                  </span>
+                </div>
+
+                <div className="text-right">
+                  <span className="block text-[11px] text-gray-400">
+                    Tanggal Pengajuan
+                  </span>
+                  <span className="block text-[12.5px] font-bold text-gray-900 mt-0.5">
+                    {claim.submittedDate}
+                  </span>
+                </div>
+              </div>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <span className="text-gray-600 shrink-0">{label}</span>
+      <span className="font-semibold text-gray-900 text-right">{value}</span>
+    </div>
+  );
+}
+
+export default function TrackingStatusKlaimPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#F7F7F7]" />}>
+      <TrackingStatusKlaimContent />
+    </Suspense>
+  );
+}
